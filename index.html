@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AZIC · Product Configurator</title>
+<style>
+  :root {
+    --brand-dark: #1b2f40;
+    --brand-mint: #3ecf8e;
+    --brand-mint-light: #d0f5e6;
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #f0f3f9;
+    --border: #dde2ee;
+    --text: #0f1d2b;
+    --text-2: #4a5568;
+    --text-3: #8896ab;
+    --accent: #1558d6;
+    --accent-light: #eef3ff;
+    --green: #15803d; --green-bg: #f0fdf4; --green-border: #86efac;
+    --amber: #b45309; --amber-bg: #fffbeb; --amber-border: #fcd34d;
+    --red: #b91c1c; --red-bg: #fef2f2; --red-border: #fca5a5;
+    --purple: #6d28d9; --purple-bg: #f5f3ff; --purple-border: #c4b5fd;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; height: 100vh; overflow: hidden; }
+
+  /* ─── SCREENS ─── */
+  .screen { position: absolute; inset: 0; transition: opacity 0.4s ease, transform 0.4s ease; }
+  .screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.98); }
+
+  /* ─── CONFIGURATOR SIM SCREEN ─── */
+  #configurator-sim { display: flex; flex-direction: column; background: var(--bg); }
+  .sim-topbar { height: 52px; background: var(--brand-dark); display: flex; align-items: center; padding: 0 20px; gap: 16px; flex-shrink: 0; }
+  .sim-topbar img { height: 22px; filter: brightness(0) invert(1); }
+  .sim-topbar-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+  .sim-topbar-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.75); }
+  .sim-nav { display: flex; gap: 2px; margin-left: 8px; }
+  .sim-nav-item { padding: 5px 12px; border-radius: 6px; font-size: 12px; color: rgba(255,255,255,0.55); cursor: pointer; }
+  .sim-nav-item.active { background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+  .sim-spacer { flex: 1; }
+  .sim-ai-btn { display: flex; align-items: center; gap: 6px; background: var(--brand-mint); color: var(--brand-dark); border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; animation: glow-pulse 2s ease-in-out infinite; }
+  .sim-ai-btn svg { width: 15px; height: 15px; fill: var(--brand-dark); }
+  @keyframes glow-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(62,207,142,0.5); } 50% { box-shadow: 0 0 0 6px rgba(62,207,142,0); } }
+  .sim-body { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .sim-page-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  .sim-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sim-table-header { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; }
+  .sim-table-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; align-items: center; }
+  .sim-table-row:last-child { border-bottom: none; }
+  .sim-row-name { font-weight: 600; color: var(--text); }
+  .sim-status { display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .sim-status.active { background: var(--green-bg); color: var(--green); }
+  .sim-status.draft { background: var(--amber-bg); color: var(--amber); }
+  .sim-overlay-hint { text-align: center; padding: 14px; font-size: 13px; color: var(--text-3); background: var(--accent-light); border-radius: var(--radius); border: 1px dashed var(--accent); }
+  .sim-overlay-hint strong { color: var(--accent); }
+
+  /* ─── LANDING SCREEN (AI Home) ─── */
+  #landing {
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+  .ai-home-topbar { height: 52px; background: var(--brand-dark); display: flex; align-items: center; padding: 0 20px; gap: 14px; flex-shrink: 0; }
+  .ai-home-topbar img { height: 22px; filter: brightness(0) invert(1); }
+  .ai-home-topbar-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+  .ai-home-topbar-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); }
+  .ai-home-badge { background: linear-gradient(135deg, var(--brand-mint), #1558d6); color: white; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.3px; }
+  .ai-home-back { margin-left: auto; display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,0.6); font-size: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; transition: all 0.2s; }
+  .ai-home-back:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  .ai-home-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; gap: 32px; background: linear-gradient(160deg, #f4f6fb 0%, #eef3ff 50%, #f0fdf4 100%); }
+  .ai-home-greeting { text-align: center; }
+  .ai-home-greeting h1 { font-size: 26px; font-weight: 700; color: var(--brand-dark); margin-bottom: 6px; }
+  .ai-home-greeting p { font-size: 14px; color: var(--text-2); }
+  .capability-grid { display: grid; grid-template-columns: repeat(3, 220px); gap: 14px; }
+  .cap-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 10px; }
+  .cap-card:hover { border-color: var(--brand-mint); box-shadow: 0 0 0 3px rgba(62,207,142,0.15); transform: translateY(-2px); }
+  .cap-card:hover .cap-icon { transform: scale(1.1); }
+  .cap-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: transform 0.2s; }
+  .cap-card h4 { font-size: 14px; font-weight: 700; color: var(--text); }
+  .cap-card p { font-size: 12px; color: var(--text-3); line-height: 1.5; }
+  .cap-arrow { font-size: 18px; color: var(--border); margin-top: auto; align-self: flex-end; transition: color 0.2s; }
+  .cap-card:hover .cap-arrow { color: var(--brand-mint); }
+  .home-quick-prompt { width: 680px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 12px 16px; box-shadow: var(--shadow-md); transition: border-color 0.2s; }
+  .home-quick-prompt:focus-within { border-color: var(--brand-mint); }
+  .home-quick-prompt svg { width: 18px; height: 18px; fill: var(--text-3); flex-shrink: 0; }
+  .home-quick-prompt input { flex: 1; border: none; outline: none; font-size: 14px; color: var(--text); font-family: inherit; background: transparent; }
+  .home-quick-prompt input::placeholder { color: var(--text-3); }
+  .home-quick-prompt button { background: var(--brand-dark); color: white; border: none; border-radius: 7px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+  /* Stub screens */
+  .stub-screen { display: flex; flex-direction: column; background: var(--bg); }
+  .stub-topbar { height: 52px; background: var(--brand-dark); display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  .stub-topbar img { height: 22px; filter: brightness(0) invert(1); }
+  .stub-topbar-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+  .stub-topbar-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); }
+  .stub-back { margin-left: auto; color: rgba(255,255,255,0.6); font-size: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; }
+  .stub-back:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .stub-body { flex: 1; padding: 32px; display: flex; flex-direction: column; gap: 20px; max-width: 780px; margin: 0 auto; width: 100%; }
+  .stub-header h2 { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+  .stub-header p { font-size: 14px; color: var(--text-2); }
+
+  .landing-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+  .landing-logo img { height: 34px; width: auto; display: block; }
+  .landing-logo .logo-divider { width: 1px; height: 28px; background: var(--border); }
+  .landing-logo .logo-subtitle { font-size: 13px; font-weight: 600; color: var(--text-3); letter-spacing: 0.2px; }
+
+  .landing-headline { font-size: 32px; font-weight: 700; color: var(--brand-dark); text-align: center; line-height: 1.2; margin-bottom: 10px; }
+  .landing-sub { font-size: 15px; color: var(--text-2); text-align: center; margin-bottom: 36px; max-width: 480px; line-height: 1.6; }
+
+  .landing-prompt-wrap { width: 620px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 24px; }
+  .landing-prompt-inner { display: flex; align-items: flex-start; padding: 16px; gap: 12px; }
+  .ai-orb { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--brand-mint) 0%, var(--accent) 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .ai-orb svg { width: 16px; height: 16px; fill: white; }
+  .landing-prompt-inner textarea {
+    flex: 1; border: none; outline: none; resize: none; font-size: 15px; color: var(--text);
+    line-height: 1.6; min-height: 80px; font-family: inherit; background: transparent;
+  }
+  .landing-prompt-inner textarea::placeholder { color: var(--text-3); }
+  .landing-prompt-actions { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .prompt-hint { font-size: 12px; color: var(--text-3); }
+  .prompt-hint kbd { background: var(--border); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  .btn-send { background: var(--brand-dark); color: #fff; border: none; border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+  .btn-send:hover { background: #243f56; }
+  .btn-send svg { width: 14px; height: 14px; fill: white; }
+
+  .or-divider { display: flex; align-items: center; gap: 12px; width: 620px; color: var(--text-3); font-size: 12px; margin-bottom: 20px; }
+  .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .template-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 620px; }
+  .template-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: all 0.2s; }
+  .template-card:hover { border-color: var(--brand-mint); box-shadow: 0 0 0 3px var(--brand-mint-light); transform: translateY(-1px); }
+  .template-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; font-size: 16px; }
+  .template-card h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .template-card p { font-size: 11px; color: var(--text-3); line-height: 1.4; }
+  .t-motor .template-icon { background: #fff3e0; }
+  .t-property .template-icon { background: #e8f5e9; }
+  .t-life .template-icon { background: #e3f2fd; }
+  .t-health .template-icon { background: #fce4ec; }
+
+  /* ─── BUILDING OVERLAY ─── */
+  #building {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(27,47,64,0.96); z-index: 100;
+  }
+  .building-orb { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--brand-mint) 0%, var(--accent) 100%); display: flex; align-items: center; justify-content: center; animation: pulse 1.5s ease-in-out infinite; margin-bottom: 28px; }
+  .building-orb svg { width: 36px; height: 36px; fill: white; }
+  @keyframes pulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(62,207,142,0.4); } 50% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(62,207,142,0); } }
+  .building-title { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .building-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; width: 340px; }
+  .b-step { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.6); font-size: 14px; transition: color 0.4s; }
+  .b-step.done { color: var(--brand-mint); }
+  .b-step.active { color: #fff; }
+  .b-step-icon { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; transition: all 0.4s; }
+  .b-step.done .b-step-icon { background: var(--brand-mint); border-color: var(--brand-mint); color: #fff; }
+  .b-step.active .b-step-icon { border-color: #fff; animation: spin-ring 1s linear infinite; }
+  @keyframes spin-ring { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ─── WORKSPACE ─── */
+  #workspace { display: flex; flex-direction: column; }
+
+  /* Topbar */
+  .topbar { height: 52px; background: var(--brand-dark); display: flex; align-items: center; padding: 0 16px; gap: 16px; flex-shrink: 0; }
+  .topbar-logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .topbar-logo img { height: 24px; width: auto; display: block; filter: brightness(0) invert(1); }
+  .topbar-logo .tl-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.25); }
+  .topbar-logo .tl-name { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); letter-spacing: 0.1px; }
+  .topbar-sep { width: 1px; height: 24px; background: rgba(255,255,255,0.15); }
+  .topbar-product-name { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9); }
+  .topbar-badge { background: rgba(62,207,142,0.15); border: 1px solid rgba(62,207,142,0.3); color: var(--brand-mint); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.3px; }
+  .topbar-spacer { flex: 1; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .tb-btn { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: rgba(255,255,255,0.8); font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s; }
+  .tb-btn:hover { background: rgba(255,255,255,0.1); }
+  .tb-btn.primary { background: var(--brand-mint); color: var(--brand-dark); border-color: var(--brand-mint); font-weight: 700; }
+  .tb-btn.primary:hover { background: #33c47e; }
+  .tb-btn svg { width: 13px; height: 13px; }
+
+  /* Main layout */
+  .workspace-body { display: flex; flex: 1; overflow: hidden; }
+
+  /* ─── LEFT STEPPER ─── */
+  .stepper-rail { width: 230px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 0; flex-shrink: 0; overflow-y: auto; }
+  .stepper-label { font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 16px 12px; }
+  .step-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 16px; cursor: pointer; border-radius: 0; transition: background 0.15s; position: relative; }
+  .step-item:hover { background: var(--surface-2); }
+  .step-item.active { background: var(--accent-light); }
+  .step-item.active::left { border-left: 3px solid var(--accent); }
+  .step-connector { position: absolute; left: 27px; top: 38px; width: 2px; height: 22px; background: var(--border); }
+  .step-item:last-child .step-connector { display: none; }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-3); flex-shrink: 0; transition: all 0.3s; }
+  .step-item.active .step-num { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .step-item.done .step-num { border-color: var(--brand-mint); background: var(--green-bg); color: var(--green); }
+  .step-item.done .step-num::after { content: '✓'; font-size: 12px; }
+  .step-item.done .step-num-n { display: none; }
+  .step-info h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .step-item.active .step-info h4 { color: var(--accent); }
+  .step-info p { font-size: 11px; color: var(--text-3); line-height: 1.4; }
+  .step-item.done .step-info h4 { color: var(--text-2); }
+  .step-ai-badge { display: inline-flex; align-items: center; gap: 3px; background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px; margin-top: 3px; }
+  .step-ai-badge svg { width: 9px; height: 9px; fill: var(--green); }
+  .stepper-progress { margin: 20px 16px 0; background: var(--surface-2); border-radius: 8px; padding: 12px; }
+  .sp-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); margin-bottom: 6px; }
+  .sp-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .sp-fill { height: 100%; background: linear-gradient(90deg, var(--brand-mint), var(--accent)); border-radius: 3px; transition: width 0.6s ease; }
+
+  /* ─── CENTER CANVAS ─── */
+  .canvas-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .canvas-scroll { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .step-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+  .step-title-area h2 { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .step-title-area p { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .ai-generated-pill { display: inline-flex; align-items: center; gap: 5px; background: linear-gradient(135deg, var(--brand-mint-light), var(--accent-light)); border: 1px solid var(--green-border); color: var(--green); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .ai-generated-pill svg { width: 12px; height: 12px; fill: var(--green); }
+
+  /* Field groups */
+  .field-group { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .field-group.ai-filled { border-color: var(--green-border); }
+  .field-group.has-issue { border-color: var(--amber-border); }
+  .fg-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .field-group.ai-filled .fg-header { background: var(--green-bg); border-bottom-color: var(--green-border); }
+  .field-group.has-issue .fg-header { background: var(--amber-bg); border-bottom-color: var(--amber-border); }
+  .fg-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); }
+  .conf-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+  .conf-badge.high { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .conf-badge.medium { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .conf-badge.low { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .conf-badge svg { width: 8px; height: 8px; }
+  .fg-actions { display: flex; gap: 6px; }
+  .btn-accept { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; }
+  .btn-accept:hover { background: #dcfce7; }
+  .btn-accept.accepted { background: var(--green); color: white; }
+  .btn-edit { background: transparent; color: var(--text-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+  .btn-edit:hover { background: var(--surface-2); }
+  .btn-ask { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .fg-body { padding: 14px 16px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field-row.single { grid-template-columns: 1fr; }
+  .field-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .field-row:last-child { margin-bottom: 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field .fv { font-size: 13px; color: var(--text); font-weight: 500; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; cursor: text; transition: border-color 0.2s; }
+  .field .fv:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .field .fv[contenteditable]:empty::before { content: attr(data-placeholder); color: var(--text-3); }
+  .ai-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--green); margin-top: 3px; }
+  .ai-chip svg { width: 10px; height: 10px; fill: var(--green); }
+
+  /* Coverage table */
+  .coverage-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .coverage-table th { text-align: left; font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.4px; padding: 6px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .coverage-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .coverage-table tr:last-child td { border-bottom: none; }
+  .coverage-table tr:hover td { background: var(--surface-2); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-light); color: var(--accent); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+  .tag.included { background: var(--green-bg); color: var(--green); }
+  .tag.optional { background: var(--amber-bg); color: var(--amber); }
+  .tag.excluded { background: var(--red-bg); color: var(--red); }
+  .add-row-btn { display: flex; align-items: center; gap: 5px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .add-row-btn:hover { text-decoration: underline; }
+
+  /* Deductible tiers */
+  .tier-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tier-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface); }
+  .tier-card h5 { font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .tier-card .tier-val { font-size: 22px; font-weight: 700; color: var(--brand-dark); margin-bottom: 4px; }
+  .tier-card .tier-sub { font-size: 11px; color: var(--text-3); }
+  .tier-card.bronze { border-top: 3px solid #cd7f32; }
+  .tier-card.silver { border-top: 3px solid #8e9bb5; }
+  .tier-card.gold { border-top: 3px solid #d4a017; }
+
+  /* UW rules */
+  .uw-rule { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .uw-rule:last-child { border-bottom: none; padding-bottom: 0; }
+  .uw-indicator { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .uw-indicator.green { background: var(--brand-mint); }
+  .uw-indicator.amber { background: #f59e0b; }
+  .uw-indicator.red { background: #ef4444; }
+  .uw-rule-text { flex: 1; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .uw-rule-type { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .uw-rule-type.accept { background: var(--green-bg); color: var(--green); }
+  .uw-rule-type.refer { background: var(--amber-bg); color: var(--amber); }
+  .uw-rule-type.decline { background: var(--red-bg); color: var(--red); }
+
+  /* Commission slabs */
+  .comm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .comm-table th { text-align: left; font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; padding: 6px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .comm-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .comm-table tr:last-child td { border-bottom: none; }
+  .comm-val { font-weight: 700; color: var(--accent); }
+
+  /* Reg flags */
+  .reg-flags { display: flex; flex-direction: column; gap: 8px; }
+  .reg-flag { display: flex; align-items: flex-start; gap: 10px; background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 8px; padding: 10px 12px; }
+  .reg-flag svg { width: 15px; height: 15px; fill: var(--amber); flex-shrink: 0; margin-top: 1px; }
+  .reg-flag p { font-size: 12px; color: var(--amber); line-height: 1.5; }
+  .reg-flag strong { font-weight: 700; display: block; margin-bottom: 1px; }
+  .reg-flag.resolved { background: var(--green-bg); border-color: var(--green-border); }
+  .reg-flag.resolved svg { fill: var(--green); }
+  .reg-flag.resolved p { color: var(--green); }
+
+  /* ─── BOTTOM PROMPT BAR ─── */
+  .bottom-bar { background: var(--surface); border-top: 1px solid var(--border); padding: 10px 24px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+  .bottom-prompt { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 12px; transition: border-color 0.2s; }
+  .bottom-prompt:focus-within { border-color: var(--brand-mint); }
+  .bottom-prompt svg { width: 16px; height: 16px; fill: var(--text-3); flex-shrink: 0; }
+  .bottom-prompt input { flex: 1; border: none; outline: none; background: transparent; font-size: 13px; color: var(--text); }
+  .bottom-prompt input::placeholder { color: var(--text-3); }
+  .btn-modify { background: var(--brand-dark); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .step-nav { display: flex; gap: 8px; }
+  .btn-prev, .btn-next { height: 36px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: 1.5px solid var(--border); display: flex; align-items: center; gap: 5px; }
+  .btn-prev { background: var(--surface); color: var(--text-2); }
+  .btn-prev:hover { background: var(--surface-2); }
+  .btn-next { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-next:hover { background: #1045b0; }
+  .btn-next:disabled { background: var(--border); color: var(--text-3); border-color: var(--border); cursor: not-allowed; }
+  .btn-next svg { width: 13px; height: 13px; fill: white; }
+
+  /* ─── RIGHT AI PANEL ─── */
+  .ai-panel { width: 300px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .panel-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .panel-tab { flex: 1; padding: 10px 4px; font-size: 11px; font-weight: 600; color: var(--text-3); text-align: center; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .panel-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); }
+  .panel-content { flex: 1; overflow-y: auto; display: none; padding: 14px; flex-direction: column; gap: 12px; }
+  .panel-content.active { display: flex; }
+
+  /* AI Reasoning */
+  .reasoning-block { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+  .rb-label { font-size: 10px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .rb-text { font-size: 12px; color: var(--text); line-height: 1.6; }
+  .source-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-light); color: var(--accent); font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; margin: 2px 2px 0 0; cursor: pointer; }
+  .source-chip:hover { background: #dce8ff; }
+  .source-chip svg { width: 9px; height: 9px; fill: var(--accent); }
+  .conf-bar-wrap { margin-top: 6px; }
+  .conf-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); margin-bottom: 3px; }
+  .conf-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 3px; }
+  .conf-fill.high { background: var(--brand-mint); }
+  .conf-fill.medium { background: #f59e0b; }
+  .conf-fill.low { background: #ef4444; }
+
+  /* AI Chat */
+  .chat-messages { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow-y: auto; }
+  .chat-msg { display: flex; gap: 8px; }
+  .chat-msg.ai { flex-direction: row; }
+  .chat-msg.user { flex-direction: row-reverse; }
+  .chat-avatar { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .chat-msg.ai .chat-avatar { background: linear-gradient(135deg, var(--brand-mint), var(--accent)); color: white; }
+  .chat-msg.user .chat-avatar { background: var(--brand-dark); color: white; }
+  .chat-bubble { max-width: 85%; padding: 8px 11px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
+  .chat-msg.ai .chat-bubble { background: var(--surface-2); color: var(--text); border-bottom-left-radius: 2px; }
+  .chat-msg.user .chat-bubble { background: var(--accent); color: white; border-bottom-right-radius: 2px; }
+  .chat-input-wrap { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; gap: 6px; }
+  .chat-input { flex: 1; border: 1.5px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; font-family: inherit; transition: border-color 0.2s; }
+  .chat-input:focus { border-color: var(--brand-mint); }
+  .chat-send-btn { width: 30px; height: 30px; border-radius: 7px; background: var(--brand-dark); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .chat-send-btn svg { width: 13px; height: 13px; fill: white; }
+
+  /* Review screen */
+  .review-section { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .review-section h4 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .review-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .review-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .review-row .rk { color: var(--text-3); font-size: 12px; }
+  .review-row .rv { font-weight: 600; color: var(--text); }
+  .four-eyes { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .four-eyes h4 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .approvers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .approver-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 8px; }
+  .approver-card.signed { border-color: var(--green-border); background: var(--green-bg); }
+  .approver-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-dark); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .approver-info h5 { font-size: 12px; font-weight: 700; color: var(--text); }
+  .approver-info p { font-size: 11px; color: var(--text-3); }
+  .signed-badge { margin-left: auto; color: var(--green); font-size: 18px; }
+  .activate-btn { width: 100%; height: 42px; background: linear-gradient(135deg, var(--brand-mint), #1558d6); color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .activate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .activate-btn:not(:disabled):hover { opacity: 0.9; }
+
+  /* Step visibility */
+  .step-content { display: none; }
+  .step-content.active { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Notification toast */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--brand-dark); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999; display: flex; align-items: center; gap: 8px; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast svg { width: 14px; height: 14px; fill: var(--brand-mint); }
+
+  /* Scroll */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ CONFIGURATOR ENTRY (Simulated main page) ══════════════════ -->
+<div id="configurator-sim" class="screen" style="display:flex;">
+  <div class="sim-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="sim-topbar-sep"></div>
+    <div class="sim-topbar-title">Product Configurator</div>
+    <div class="sim-nav">
+      <div class="sim-nav-item active">Products</div>
+      <div class="sim-nav-item">Masters</div>
+      <div class="sim-nav-item">Tariffs</div>
+      <div class="sim-nav-item">Reports</div>
+    </div>
+    <div class="sim-spacer"></div>
+    <button class="sim-ai-btn" onclick="openAIAssist()">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+      ✨ AI Assist
+    </button>
+  </div>
+  <div class="sim-body">
+    <div class="sim-page-title">Product List</div>
+    <div class="sim-table">
+      <div class="sim-table-header"><span>Product Name</span><span>LoB</span><span>Market</span><span>Effective</span><span>Status</span></div>
+      <div class="sim-table-row"><span class="sim-row-name">Motor Comprehensive</span><span>Motor</span><span>UAE</span><span>01 Jan 2026</span><span class="sim-status active">Active</span></div>
+      <div class="sim-table-row"><span class="sim-row-name">Motor Third Party</span><span>Motor</span><span>UAE, KSA</span><span>01 Jan 2026</span><span class="sim-status active">Active</span></div>
+      <div class="sim-table-row"><span class="sim-row-name">Commercial Property</span><span>Property</span><span>UAE</span><span>01 Jul 2026</span><span class="sim-status draft">Draft</span></div>
+      <div class="sim-table-row"><span class="sim-row-name">Group Health — Corporate</span><span>Health</span><span>UAE</span><span>01 Mar 2026</span><span class="sim-status active">Active</span></div>
+      <div class="sim-table-row"><span class="sim-row-name">Term Life + CI Rider</span><span>Life</span><span>UAE</span><span>01 Jun 2026</span><span class="sim-status draft">Draft</span></div>
+    </div>
+    <div class="sim-overlay-hint">👆 Click <strong>✨ AI Assist</strong> in the header to open the AI workspace</div>
+  </div>
+</div>
+
+<!-- ══════════════════ AI HOME SCREEN ══════════════════ -->
+<div id="landing" class="screen hidden" style="display:flex;flex-direction:column;">
+  <div class="ai-home-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="ai-home-topbar-sep"></div>
+    <div class="ai-home-topbar-title">Product Configurator</div>
+    <div class="ai-home-badge">✨ AI Assist</div>
+    <div class="ai-home-back" onclick="backToConfigurator()">← Back to Configurator</div>
+  </div>
+  <div class="ai-home-body">
+    <div class="ai-home-greeting">
+      <h1>Hi Poojitha 👋 What would you like to do?</h1>
+      <p>Choose a task below or just type what you need — I'll figure out the rest.</p>
+    </div>
+
+    <div class="capability-grid">
+      <div class="cap-card" onclick="startBuilding()">
+        <div class="cap-icon" style="background:#f0fdf4;">✨</div>
+        <h4>Create a New Product</h4>
+        <p>Build a product from scratch or from a template using prompts. AI pre-fills everything.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+      <div class="cap-card" onclick="goToScreen('amend-screen')">
+        <div class="cap-icon" style="background:#eef3ff;">✏️</div>
+        <h4>Amend an Existing Product</h4>
+        <p>Search for a product and modify rates, coverages, or rules conversationally.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+      <div class="cap-card" onclick="goToScreen('clone-screen')">
+        <div class="cap-icon" style="background:#fdf4ff;">🌍</div>
+        <h4>Clone to a New Market</h4>
+        <p>Duplicate a product for a different country. AI flags regulatory deviations automatically.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+      <div class="cap-card" onclick="goToScreen('masters-screen')">
+        <div class="cap-icon" style="background:#fffbeb;">📋</div>
+        <h4>Update Master Data</h4>
+        <p>Navigate to any master list — perils, occupancy classes, currencies, channels.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+      <div class="cap-card" onclick="goToScreen('ask-screen')">
+        <div class="cap-icon" style="background:#f0f9ff;">💬</div>
+        <h4>Ask Me Anything</h4>
+        <p>Get help on how to use the configurator, explain a rule, or understand a regulation.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+      <div class="cap-card" onclick="goToScreen('guide-screen')">
+        <div class="cap-icon" style="background:#fff0f0;">🧭</div>
+        <h4>Guide Me Through</h4>
+        <p>New to the configurator? I'll walk you through any feature step by step.</p>
+        <div class="cap-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="home-quick-prompt">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+      <input id="quickPromptInput" placeholder='Or just type… e.g. "Clone UAE motor to Oman" or "What is the max commission for property?"' onkeydown="if(event.key==='Enter')handleQuickPrompt()">
+      <button onclick="handleQuickPrompt()">Go</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ AMEND PRODUCT STUB ══════════════════ -->
+<div id="amend-screen" class="screen hidden stub-screen" style="display:flex;flex-direction:column;">
+  <div class="stub-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="stub-topbar-sep"></div>
+    <div class="stub-topbar-title">AI Assist — Amend Product</div>
+    <div class="stub-back" onclick="goToScreen('landing')">← Back</div>
+  </div>
+  <div class="stub-body">
+    <div class="stub-header"><h2>Which product do you want to amend?</h2><p>Search by name, code, or describe what you want to change and AI will find it.</p></div>
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface-2);">
+        <span style="font-size:15px;color:var(--text-3);">🔍</span>
+        <input style="flex:1;border:none;outline:none;font-size:14px;font-family:inherit;background:transparent;color:var(--text);" placeholder='Search products or describe a change… e.g. "Increase flood loading in Property"' onclick="showToast('Select a product to begin amending')">
+      </div>
+      <div onclick="showToast('Opening Commercial Property in edit mode…')" style="padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+        <div style="font-weight:600;font-size:13px;color:var(--text);">Commercial Property — UAE (MD + BI)</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;">CPUAE-MD-BI-001 · Draft · Last edited today</div>
+      </div>
+      <div onclick="showToast('Opening Motor Comprehensive in edit mode…')" style="padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+        <div style="font-weight:600;font-size:13px;color:var(--text);">Motor Comprehensive — UAE</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;">MTUAE-COMP-001 · Active · Effective 01 Jan 2026</div>
+      </div>
+      <div onclick="showToast('Opening Group Health in edit mode…')" style="padding:14px 16px;cursor:pointer;" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+        <div style="font-weight:600;font-size:13px;color:var(--text);">Group Health — Corporate</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;">HLUAE-GRP-001 · Active · Effective 01 Mar 2026</div>
+      </div>
+    </div>
+    <div style="background:linear-gradient(135deg,var(--green-bg),var(--accent-light));border:1px solid var(--green-border);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text-2);line-height:1.6;">
+      💡 <strong style="color:var(--text);">Tip:</strong> You can also say things like <em>"increase the light industrial rate by 10%"</em> and AI will find the right product and section automatically.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ CLONE PRODUCT STUB ══════════════════ -->
+<div id="clone-screen" class="screen hidden stub-screen" style="display:flex;flex-direction:column;">
+  <div class="stub-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="stub-topbar-sep"></div>
+    <div class="stub-topbar-title">AI Assist — Clone to New Market</div>
+    <div class="stub-back" onclick="goToScreen('landing')">← Back</div>
+  </div>
+  <div class="stub-body">
+    <div class="stub-header"><h2>Clone a product to a new market</h2><p>AI will copy the product, apply the target market's regulatory requirements, and highlight every deviation for your review.</p></div>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;">
+      <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;">
+        <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px;">Source Product</div>
+        <div style="font-weight:600;font-size:14px;color:var(--text);">Motor Comprehensive — UAE</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:4px;">MTUAE-COMP-001 · Active · CBUAE</div>
+      </div>
+      <div style="font-size:24px;color:var(--text-3);">→</div>
+      <div style="background:var(--surface);border:1.5px dashed var(--brand-mint);border-radius:var(--radius);padding:16px;">
+        <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px;">Target Market</div>
+        <select style="width:100%;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:13px;color:var(--text);font-family:inherit;outline:none;">
+          <option>Oman (OIFC)</option><option>Saudi Arabia (SAMA)</option><option>Bahrain (CBB)</option><option>Kuwait (CIMA)</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="showToast('AI is generating Oman diff view… 12 deviations flagged')" style="height:42px;background:var(--brand-dark);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">✨ Generate Clone with AI Diff Review →</button>
+    <div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:var(--radius);padding:14px;font-size:13px;color:var(--amber);line-height:1.6;">
+      ⚠ <strong>Oman (OIFC) note:</strong> 12 regulatory deviations expected vs UAE — motor third-party limits differ, mandatory personal accident cover required, Arabic policy wording mandated. AI will pre-fill all known deviations and flag the rest.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ MASTERS SCREEN STUB ══════════════════ -->
+<div id="masters-screen" class="screen hidden stub-screen" style="display:flex;flex-direction:column;">
+  <div class="stub-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="stub-topbar-sep"></div>
+    <div class="stub-topbar-title">AI Assist — Master Data</div>
+    <div class="stub-back" onclick="goToScreen('landing')">← Back</div>
+  </div>
+  <div class="stub-body">
+    <div class="stub-header"><h2>Which master would you like to update?</h2><p>Navigate directly to any master list or ask AI to make a change for you.</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;" id="masters-grid"></div>
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);display:flex;align-items:center;gap:10px;padding:12px 16px;">
+      <span style="font-size:16px;">💬</span>
+      <input style="flex:1;border:none;outline:none;font-size:13px;font-family:inherit;color:var(--text);background:transparent;" placeholder='Or ask AI… e.g. "Add earthquake as a new peril" or "Update AED exchange rate"' onkeydown="if(event.key==='Enter')showToast('AI is updating the master data…')">
+      <button onclick="showToast('AI is updating the master data…')" style="background:var(--brand-dark);color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ASK SCREEN ══════════════════ -->
+<div id="ask-screen" class="screen hidden stub-screen" style="display:flex;flex-direction:column;">
+  <div class="stub-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="stub-topbar-sep"></div>
+    <div class="stub-topbar-title">AI Assist — Ask Me Anything</div>
+    <div class="stub-back" onclick="goToScreen('landing')">← Back</div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;max-width:680px;margin:0 auto;width:100%;padding:24px 24px 0;">
+    <div id="ask-chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-bottom:16px;">
+      <div class="chat-msg ai"><div class="chat-avatar">AI</div><div class="chat-bubble">Hi Poojitha! I can answer questions about the Product Configurator, explain any regulation, or walk you through any feature. What would you like to know?</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding-left:34px;">
+        <span onclick="askQuestion('How do I set up a three-tier deductible?')" style="background:var(--accent-light);color:var(--accent);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">How do I set up a 3-tier deductible?</span>
+        <span onclick="askQuestion('What does CBUAE Class 6 mean?')" style="background:var(--accent-light);color:var(--accent);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">What does CBUAE Class 6 mean?</span>
+        <span onclick="askQuestion('What is the maximum commission allowed in UAE?')" style="background:var(--accent-light);color:var(--accent);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Max commission in UAE?</span>
+        <span onclick="askQuestion('Explain the four-eyes activation gate')" style="background:var(--accent-light);color:var(--accent);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">What is the four-eyes gate?</span>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;display:flex;gap:8px;padding:10px 14px;margin-bottom:24px;box-shadow:var(--shadow);">
+      <input id="ask-input" style="flex:1;border:none;outline:none;font-size:14px;font-family:inherit;color:var(--text);background:transparent;" placeholder="Ask anything about the Product Configurator…" onkeydown="if(event.key==='Enter')sendAskMessage()">
+      <button onclick="sendAskMessage()" style="background:var(--brand-dark);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ GUIDE SCREEN ══════════════════ -->
+<div id="guide-screen" class="screen hidden stub-screen" style="display:flex;flex-direction:column;">
+  <div class="stub-topbar">
+    <img src="azentio.png" alt="Azentio">
+    <div class="stub-topbar-sep"></div>
+    <div class="stub-topbar-title">AI Assist — Guide Me Through</div>
+    <div class="stub-back" onclick="goToScreen('landing')">← Back</div>
+  </div>
+  <div class="stub-body">
+    <div class="stub-header"><h2>What would you like to learn?</h2><p>I'll walk you through it step by step, right inside the configurator.</p></div>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="guide-list"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ BUILDING OVERLAY ══════════════════ -->
+<div id="building" class="screen hidden">
+  <div class="building-orb">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+  </div>
+  <div class="building-title">Building your product…</div>
+  <div class="building-steps">
+    <div class="b-step" id="bs1">
+      <div class="b-step-icon"><span class="b-step-num-n">1</span></div>
+      <span>Reading market regulations (CBUAE 2024)</span>
+    </div>
+    <div class="b-step" id="bs2">
+      <div class="b-step-icon"><span class="b-step-num-n">2</span></div>
+      <span>Structuring coverage & limits</span>
+    </div>
+    <div class="b-step" id="bs3">
+      <div class="b-step-icon"><span class="b-step-num-n">3</span></div>
+      <span>Calculating rating parameters</span>
+    </div>
+    <div class="b-step" id="bs4">
+      <div class="b-step-icon"><span class="b-step-num-n">4</span></div>
+      <span>Generating UW rules & commission slabs</span>
+    </div>
+    <div class="b-step" id="bs5">
+      <div class="b-step-icon"><span class="b-step-num-n">5</span></div>
+      <span>Flagging mandatory clauses</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ WORKSPACE ══════════════════ -->
+<div id="workspace" class="screen hidden" style="display:flex;flex-direction:column;">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <img src="azentio.png" alt="Azentio">
+      <div class="tl-sep"></div>
+      <div class="tl-name">Product Configurator</div>
+    </div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-product-name" id="productNameTopbar">Commercial Property — UAE</div>
+    <div class="topbar-badge">Draft</div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="tb-btn" onclick="goToScreen('landing')" style="gap:5px;">← AI Home</button>
+      <button class="tb-btn" onclick="showToast('Version saved')">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        v0.1 Draft
+      </button>
+      <button class="tb-btn">
+        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+        Export
+      </button>
+      <button class="tb-btn primary" onclick="showToast('Sent for review ✓')">Send for Review</button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE BODY -->
+  <div class="workspace-body">
+
+    <!-- LEFT STEPPER RAIL -->
+    <div class="stepper-rail">
+      <div class="stepper-label">Product Builder</div>
+
+      <div class="step-item active" id="nav-1" onclick="goToStep(1)">
+        <div class="step-num"><span class="step-num-n">1</span></div>
+        <div class="step-info">
+          <h4>Basic Details</h4>
+          <p>Identity, market, dates</p>
+          <div class="step-ai-badge"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>AI filled</div>
+        </div>
+        <div class="step-connector"></div>
+      </div>
+
+      <div class="step-item" id="nav-2" onclick="goToStep(2)">
+        <div class="step-num"><span class="step-num-n">2</span></div>
+        <div class="step-info">
+          <h4>Coverage Structure</h4>
+          <p>Coverages, limits, extensions</p>
+          <div class="step-ai-badge"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>AI filled</div>
+        </div>
+        <div class="step-connector"></div>
+      </div>
+
+      <div class="step-item" id="nav-3" onclick="goToStep(3)">
+        <div class="step-num"><span class="step-num-n">3</span></div>
+        <div class="step-info">
+          <h4>Rating & Deductibles</h4>
+          <p>Base rates, 3-tier deductibles</p>
+          <div class="step-ai-badge"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>AI filled</div>
+        </div>
+        <div class="step-connector"></div>
+      </div>
+
+      <div class="step-item" id="nav-4" onclick="goToStep(4)">
+        <div class="step-num"><span class="step-num-n">4</span></div>
+        <div class="step-info">
+          <h4>UW Guidelines</h4>
+          <p>Acceptance, referral, decline</p>
+        </div>
+        <div class="step-connector"></div>
+      </div>
+
+      <div class="step-item" id="nav-5" onclick="goToStep(5)">
+        <div class="step-num"><span class="step-num-n">5</span></div>
+        <div class="step-info">
+          <h4>Commission</h4>
+          <p>Agent & broker slabs</p>
+          <div class="step-ai-badge"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>AI filled</div>
+        </div>
+        <div class="step-connector"></div>
+      </div>
+
+      <div class="step-item" id="nav-6" onclick="goToStep(6)">
+        <div class="step-num"><span class="step-num-n">6</span></div>
+        <div class="step-info">
+          <h4>Review & Activate</h4>
+          <p>Sign-off, four-eyes gate</p>
+        </div>
+      </div>
+
+      <div class="stepper-progress">
+        <div class="sp-label"><span>Overall progress</span><span id="progressPct">0%</span></div>
+        <div class="sp-bar"><div class="sp-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- CENTER CANVAS -->
+    <div class="canvas-area">
+      <div class="canvas-scroll" id="canvasScroll">
+
+        <!-- ═══ STEP 1: Basic Details ═══ -->
+        <div class="step-content active" id="step-1">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Basic Product Details</h2>
+              <p>AI has pre-filled based on your prompt and CBUAE 2024 classification framework. Review and accept each field group.</p>
+            </div>
+            <div class="ai-generated-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              AI Generated · 88% avg confidence
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">
+                Product Identity
+                <span class="conf-badge high"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg> 94% High</span>
+              </div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-1a" onclick="acceptGroup('1a')">✓ Accept All</button>
+                <button class="btn-edit" onclick="showToast('Fields unlocked for editing')">Edit</button>
+                <button class="btn-ask" onclick="askAI('Why these identity values?')">💬 Ask AI</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>Product Name</label>
+                  <div class="fv" contenteditable>Commercial Property — UAE (MD + BI)</div>
+                  <div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>AI suggested from prompt</div>
+                </div>
+                <div class="field">
+                  <label>Product Code</label>
+                  <div class="fv" contenteditable>CPUAE-MD-BI-001</div>
+                  <div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>Auto-generated per naming convention</div>
+                </div>
+              </div>
+              <div class="field-row triple">
+                <div class="field">
+                  <label>Product Type</label>
+                  <div class="fv" contenteditable>Commercial Lines</div>
+                </div>
+                <div class="field">
+                  <label>Line of Business</label>
+                  <div class="fv" contenteditable>Property — Fire & Allied Perils</div>
+                </div>
+                <div class="field">
+                  <label>Insurance Class</label>
+                  <div class="fv" contenteditable>Class 6 — Fire (CBUAE)</div>
+                  <div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>From CBUAE Circular 33/2023</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">
+                Market & Regulatory Context
+                <span class="conf-badge high">96% High</span>
+              </div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-1b" onclick="acceptGroup('1b')">✓ Accept All</button>
+                <button class="btn-edit" onclick="showToast('Fields unlocked for editing')">Edit</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row triple">
+                <div class="field">
+                  <label>Market / Jurisdiction</label>
+                  <div class="fv" contenteditable>UAE (Federal)</div>
+                </div>
+                <div class="field">
+                  <label>Regulatory Authority</label>
+                  <div class="fv" contenteditable>CBUAE</div>
+                  <div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>Auto-detected from jurisdiction</div>
+                </div>
+                <div class="field">
+                  <label>Currency</label>
+                  <div class="fv" contenteditable>AED</div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Effective Date</label>
+                  <div class="fv" contenteditable>01 Jul 2026</div>
+                </div>
+                <div class="field">
+                  <label>Policy Duration</label>
+                  <div class="fv" contenteditable>12 Months (Annual)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group has-issue">
+            <div class="fg-header">
+              <div class="fg-title">
+                Product Description & Scope
+                <span class="conf-badge medium">72% Medium</span>
+              </div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-1c" onclick="acceptGroup('1c')">✓ Accept</button>
+                <button class="btn-edit" onclick="showToast('Fields unlocked for editing')">Edit</button>
+                <button class="btn-ask" onclick="askAI('Expand the product description with industry standard language')">💬 Improve</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row single">
+                <div class="field">
+                  <label>Product Description</label>
+                  <div class="fv" contenteditable style="min-height:60px;">Comprehensive property insurance covering material damage to buildings, plant & machinery, and stock, including business interruption cover for loss of gross profit following an insured peril.</div>
+                  <div class="ai-chip" style="color:var(--amber);"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>72% — review for accuracy and local market tone</div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Target Segment</label>
+                  <div class="fv" contenteditable>SME & Mid-Market Commercial</div>
+                </div>
+                <div class="field">
+                  <label>Distribution Channel</label>
+                  <div class="fv" contenteditable>Broker & Direct Agent</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reg-flags">
+            <div class="reg-flag resolved">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              <p><strong>CBUAE Circular 33/2023 — Class mapping confirmed</strong>Correctly classified as Class 6 Fire. No deviation required.</p>
+            </div>
+            <div class="reg-flag">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm1.73-11l-9.95 17.32a2 2 0 001.73 3h19.9a2 2 0 001.73-3l-9.95-17.32a2 2 0 00-3.46 0z"/></svg>
+              <p><strong>CBUAE Filing Required</strong>Commercial property products require CBUAE product filing 30 days before launch. Schedule submission by 01 Jun 2026.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 2: Coverage Structure ═══ -->
+        <div class="step-content" id="step-2">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Coverage Structure</h2>
+              <p>AI has structured coverages based on market standards for UAE commercial property. Add, remove, or modify sections.</p>
+            </div>
+            <div class="ai-generated-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              AI Generated · 91% avg confidence
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Material Damage Coverages <span class="conf-badge high">95% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-2a" onclick="acceptGroup('2a')">✓ Accept All</button>
+                <button class="btn-edit" onclick="showToast('Table unlocked for editing')">Edit</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <table class="coverage-table">
+                <thead>
+                  <tr>
+                    <th>Coverage Section</th>
+                    <th>Sub-Limit / Basis</th>
+                    <th>Status</th>
+                    <th>Standard?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Buildings & Civil Works</td><td>Up to Sum Insured</td><td><span class="tag included">Included</span></td><td>✓ Market standard</td></tr>
+                  <tr><td>Plant & Machinery</td><td>Up to Sum Insured</td><td><span class="tag included">Included</span></td><td>✓ Market standard</td></tr>
+                  <tr><td>Furniture & Fixtures</td><td>Up to 25% of SI</td><td><span class="tag included">Included</span></td><td>✓ Market standard</td></tr>
+                  <tr><td>Stock in Trade</td><td>Up to declared value</td><td><span class="tag included">Included</span></td><td>✓ Market standard</td></tr>
+                  <tr><td>Tenants Improvements</td><td>Up to AED 500K</td><td><span class="tag optional">Optional</span></td><td>Rider available</td></tr>
+                  <tr><td>Machinery Breakdown</td><td>Separate SI</td><td><span class="tag optional">Optional</span></td><td>Extension rider</td></tr>
+                  <tr><td>Electronic Equipment</td><td>Up to AED 1M</td><td><span class="tag optional">Optional</span></td><td>Add-on</td></tr>
+                  <tr><td>Terrorism & SRCC</td><td>Pooled (UAETF)</td><td><span class="tag excluded">Excluded</span></td><td>Via pool only</td></tr>
+                </tbody>
+              </table>
+              <div class="add-row-btn" onclick="showToast('Coverage row added')">+ Add coverage section</div>
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Business Interruption Cover <span class="conf-badge high">89% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-2b" onclick="acceptGroup('2b')">✓ Accept</button>
+                <button class="btn-ask" onclick="askAI('What is typical indemnity period for UAE commercial BI?')">💬 Ask AI</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row triple">
+                <div class="field">
+                  <label>BI Basis</label>
+                  <div class="fv">Gross Profit</div>
+                </div>
+                <div class="field">
+                  <label>Indemnity Period</label>
+                  <div class="fv" contenteditable>24 Months</div>
+                  <div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>Standard for UAE mid-market</div>
+                </div>
+                <div class="field">
+                  <label>Waiting Period</label>
+                  <div class="fv" contenteditable>72 Hours</div>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>BI Sum Insured Basis</label>
+                  <div class="fv">Annual Gross Profit × Indemnity Period (months/12)</div>
+                </div>
+                <div class="field">
+                  <label>Extensions Included</label>
+                  <div class="fv">Suppliers & Customers, Loss of Rent (up to 20% of BI SI)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group has-issue">
+            <div class="fg-header">
+              <div class="fg-title">Exclusions <span class="conf-badge medium">78% Medium</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-2c" onclick="acceptGroup('2c')">✓ Accept</button>
+                <button class="btn-ask" onclick="askAI('Are these exclusions CBUAE standard? Any missing?')">💬 Verify</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <table class="coverage-table">
+                <thead><tr><th>Exclusion</th><th>Basis</th><th>CBUAE Mandated</th></tr></thead>
+                <tbody>
+                  <tr><td>War & Civil War</td><td>Standard market exclusion</td><td>✓ Yes</td></tr>
+                  <tr><td>Nuclear/Radiation</td><td>Standard market exclusion</td><td>✓ Yes</td></tr>
+                  <tr><td>Terrorism & SRCC</td><td>Available via UAETF pool</td><td>✓ Yes (pooled only)</td></tr>
+                  <tr><td>Wilful Act or Neglect</td><td>Policy conditions</td><td>✓ Yes</td></tr>
+                  <tr><td>Consequential Loss</td><td>Unless BI section active</td><td>—</td></tr>
+                  <tr><td>Gradual Deterioration</td><td>Wear & tear, corrosion</td><td>—</td></tr>
+                </tbody>
+              </table>
+              <div class="ai-chip" style="margin-top:8px;color:var(--amber);">⚠ Verify: Cyber exclusion clause may be required per CBUAE Insurance Authority circular IA-2023-04</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 3: Rating & Deductibles ═══ -->
+        <div class="step-content" id="step-3">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Rating & Deductibles</h2>
+              <p>Base rates from AZIC actuarial tables (Q1 2026) and UAE market benchmarks. Three-tier deductible structure AI-proposed.</p>
+            </div>
+            <div class="ai-generated-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              AI Generated · 85% avg confidence
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Base Rate Table — Material Damage <span class="conf-badge high">88% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-3a" onclick="acceptGroup('3a')">✓ Accept</button>
+                <button class="btn-ask" onclick="askAI('Benchmark these rates against UAE market Q1 2026')">💬 Benchmark</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <table class="coverage-table">
+                <thead><tr><th>Occupancy Class</th><th>Construction</th><th>Base Rate (‰ of SI)</th><th>Min Premium (AED)</th></tr></thead>
+                <tbody>
+                  <tr><td>Office / Admin</td><td>RCC Frame</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">0.40</div></td><td>2,500</td></tr>
+                  <tr><td>Retail / Showroom</td><td>RCC Frame</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">0.65</div></td><td>3,000</td></tr>
+                  <tr><td>Light Industrial</td><td>Steel Frame</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">0.90</div></td><td>4,500</td></tr>
+                  <tr><td>Warehouse / Storage</td><td>Steel Frame</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">1.10</div></td><td>5,000</td></tr>
+                  <tr><td>Hotel / Hospitality</td><td>RCC Frame</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">0.75</div></td><td>3,500</td></tr>
+                  <tr><td>Manufacturing (Low Haz)</td><td>Mixed</td><td><div class="fv" contenteditable style="display:inline-block;min-width:60px;">1.40</div></td><td>7,500</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Three-Tier Deductible Structure <span class="conf-badge high">92% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-3b" onclick="acceptGroup('3b')">✓ Accept All Tiers</button>
+                <button class="btn-edit" onclick="showToast('Tier values unlocked')">Adjust</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="tier-cards">
+                <div class="tier-card bronze">
+                  <h5>Tier 1 — Bronze</h5>
+                  <div class="tier-val">AED 5,000</div>
+                  <div class="tier-sub">Or 1% of claim, whichever greater</div>
+                  <div style="margin-top:8px;font-size:11px;color:var(--text-3);">Rate loading: +12%</div>
+                  <div style="font-size:11px;color:var(--text-3);">Target: SME, SI &lt; AED 5M</div>
+                </div>
+                <div class="tier-card silver">
+                  <h5>Tier 2 — Silver</h5>
+                  <div class="tier-val">AED 15,000</div>
+                  <div class="tier-sub">Or 2% of claim, whichever greater</div>
+                  <div style="margin-top:8px;font-size:11px;color:var(--text-3);">Rate loading: +5%</div>
+                  <div style="font-size:11px;color:var(--text-3);">Target: Mid-market, SI AED 5–25M</div>
+                </div>
+                <div class="tier-card gold">
+                  <h5>Tier 3 — Gold</h5>
+                  <div class="tier-val">AED 50,000</div>
+                  <div class="tier-sub">Or 5% of claim, whichever greater</div>
+                  <div style="margin-top:8px;font-size:11px;color:var(--text-3);">Rate loading: None (base)</div>
+                  <div style="font-size:11px;color:var(--text-3);">Target: Large risk, SI &gt; AED 25M</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="fg-header">
+              <div class="fg-title">Loading & Discount Factors <span class="conf-badge medium">80% Medium</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-3c" onclick="acceptGroup('3c')">✓ Accept</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row triple">
+                <div class="field"><label>Sprinkler Discount</label><div class="fv" contenteditable>-15%</div></div>
+                <div class="field"><label>Alarm System Discount</label><div class="fv" contenteditable>-7.5%</div></div>
+                <div class="field"><label>Flood Zone Loading</label><div class="fv" contenteditable>+20%</div></div>
+              </div>
+              <div class="field-row triple">
+                <div class="field"><label>No Claims Discount (3yr)</label><div class="fv" contenteditable>-10%</div></div>
+                <div class="field"><label>High Hazard Loading</label><div class="fv" contenteditable>+35%</div></div>
+                <div class="field"><label>Earthquake Zone (Cat B)</label><div class="fv" contenteditable>+8%</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 4: UW Guidelines ═══ -->
+        <div class="step-content" id="step-4">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Underwriting Guidelines</h2>
+              <p>Acceptance, referral and decline criteria. These rules gate policy issuance in the agent portal.</p>
+            </div>
+            <div class="ai-generated-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              Partially AI-assisted · 74% avg confidence
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="fg-header">
+              <div class="fg-title">Sum Insured Thresholds <span class="conf-badge high">90% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-4a" onclick="acceptGroup('4a')">✓ Accept</button>
+                <button class="btn-edit">Edit</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row triple">
+                <div class="field"><label>Min Sum Insured</label><div class="fv" contenteditable>AED 500,000</div></div>
+                <div class="field"><label>Max Sum Insured (auto)</label><div class="fv" contenteditable>AED 50,000,000</div></div>
+                <div class="field"><label>Referral Threshold (SI)</label><div class="fv" contenteditable>AED 25,000,000</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="fg-header">
+              <div class="fg-title">Acceptance Rules <span class="conf-badge medium">76% Medium</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-4b" onclick="acceptGroup('4b')">✓ Accept All</button>
+                <button class="btn-ask" onclick="askAI('Add more acceptance criteria from UAE market best practice')">💬 Expand</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="uw-rule">
+                <div class="uw-indicator green"></div>
+                <div class="uw-rule-text">Insured must have a valid commercial trade license registered in UAE.</div>
+                <span class="uw-rule-type accept">AUTO-ACCEPT</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator green"></div>
+                <div class="uw-rule-text">Building construction must be reinforced concrete or steel frame. Wooden/mixed construction excluded at auto-issue.</div>
+                <span class="uw-rule-type accept">AUTO-ACCEPT</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator amber"></div>
+                <div class="uw-rule-text">Properties with prior claims exceeding AED 200K in any rolling 3-year period to be referred for UW review.</div>
+                <span class="uw-rule-type refer">REFER</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator amber"></div>
+                <div class="uw-rule-text">Hospitality or entertainment occupancies with late-night operations (after 02:00) require UW sign-off.</div>
+                <span class="uw-rule-type refer">REFER</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator amber"></div>
+                <div class="uw-rule-text">Properties within 100m of fuel storage or LPG depot to be reviewed by senior underwriter.</div>
+                <span class="uw-rule-type refer">REFER</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator red"></div>
+                <div class="uw-rule-text">Premises with active arson or insurance fraud investigation history — auto-decline.</div>
+                <span class="uw-rule-type decline">DECLINE</span>
+              </div>
+              <div class="uw-rule">
+                <div class="uw-indicator red"></div>
+                <div class="uw-rule-text">Derelict, unoccupied premises exceeding 60 consecutive days — auto-decline without vacancy waiver.</div>
+                <span class="uw-rule-type decline">DECLINE</span>
+              </div>
+              <div class="add-row-btn" onclick="showToast('New UW rule added')">+ Add rule</div>
+            </div>
+          </div>
+
+          <div class="reg-flag">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm1.73-11l-9.95 17.32a2 2 0 001.73 3h19.9a2 2 0 001.73-3l-9.95-17.32a2 2 0 00-3.46 0z"/></svg>
+            <p><strong>UW Authority Matrix — Action required</strong>Referral rules must reference the UW Authority Matrix (UAM). Ensure UW limits align with your current delegated authority document before activation.</p>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 5: Commission ═══ -->
+        <div class="step-content" id="step-5">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Commission Structure</h2>
+              <p>Agent and broker commission slabs. AI has benchmarked against CBUAE market data and AZIC's existing portfolio.</p>
+            </div>
+            <div class="ai-generated-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+              AI Generated · 87% avg confidence
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Agent Commission Slabs <span class="conf-badge high">91% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-5a" onclick="acceptGroup('5a')">✓ Accept</button>
+                <button class="btn-ask" onclick="askAI('Is 15% agent commission competitive for UAE commercial property?')">💬 Benchmark</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <table class="comm-table">
+                <thead><tr><th>Slab</th><th>Annual GWP (AED)</th><th>Agent Commission</th><th>Broker Overrider</th><th>Notes</th></tr></thead>
+                <tbody>
+                  <tr><td>Slab 1 — Standard</td><td>Up to 1M</td><td class="comm-val">12%</td><td class="comm-val">2%</td><td>Base rate, new agents</td></tr>
+                  <tr><td>Slab 2 — Silver</td><td>1M – 5M</td><td class="comm-val">14%</td><td class="comm-val">3%</td><td>Performance review Q1</td></tr>
+                  <tr><td>Slab 3 — Gold</td><td>Above 5M</td><td class="comm-val">16%</td><td class="comm-val">4%</td><td>Annual renewal, SLA-gated</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="field-group ai-filled">
+            <div class="fg-header">
+              <div class="fg-title">Commission Rules & Controls <span class="conf-badge high">89% High</span></div>
+              <div class="fg-actions">
+                <button class="btn-accept" id="accept-5b" onclick="acceptGroup('5b')">✓ Accept</button>
+              </div>
+            </div>
+            <div class="fg-body">
+              <div class="field-row">
+                <div class="field"><label>Max Commission Cap</label><div class="fv" contenteditable>20% (CBUAE regulatory ceiling)</div><div class="ai-chip"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>From CBUAE Insurance Authority Circular IA-2021-07</div></div>
+                <div class="field"><label>Clawback Period</label><div class="fv" contenteditable>90 Days (if policy cancelled)</div></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Commission on Endorsements</label><div class="fv" contenteditable>Pro-rata of applicable slab</div></div>
+                <div class="field"><label>Renewal Commission</label><div class="fv" contenteditable>Same slab + 1% loyalty bonus if 0 claims</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reg-flag resolved">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+            <p><strong>CBUAE Commission Cap Compliance — Confirmed</strong>All slabs are within the 20% regulatory ceiling. No deviation required.</p>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 6: Review & Activate ═══ -->
+        <div class="step-content" id="step-6">
+          <div class="step-header">
+            <div class="step-title-area">
+              <h2>Review & Activate</h2>
+              <p>Complete product summary and four-eyes approval gate. All sections must be accepted before activation.</p>
+            </div>
+          </div>
+
+          <div class="review-section">
+            <h4>📋 Product Summary</h4>
+            <div class="review-row"><span class="rk">Product Name</span><span class="rv">Commercial Property — UAE (MD + BI)</span></div>
+            <div class="review-row"><span class="rk">Product Code</span><span class="rv">CPUAE-MD-BI-001</span></div>
+            <div class="review-row"><span class="rk">Market</span><span class="rv">UAE · CBUAE · Class 6</span></div>
+            <div class="review-row"><span class="rk">Effective Date</span><span class="rv">01 Jul 2026</span></div>
+            <div class="review-row"><span class="rk">Coverage Sections</span><span class="rv">MD (8 sections) + BI (24-month)</span></div>
+            <div class="review-row"><span class="rk">Deductible Tiers</span><span class="rv">Bronze / Silver / Gold (3-tier)</span></div>
+            <div class="review-row"><span class="rk">UW Rules</span><span class="rv">7 rules (2 auto-accept, 3 refer, 2 decline)</span></div>
+            <div class="review-row"><span class="rk">Commission</span><span class="rv">3-slab (12–16%) · max 20% CBUAE</span></div>
+            <div class="review-row"><span class="rk">AI Confidence (avg)</span><span class="rv" style="color:var(--green);font-weight:700;">87% High · 3 open flags</span></div>
+          </div>
+
+          <div class="review-section" style="border-color:var(--amber-border);background:var(--amber-bg);">
+            <h4>⚠ Open Items Before Activation</h4>
+            <div class="review-row"><span class="rk">CBUAE filing confirmation</span><span class="rv" style="color:var(--amber);">Action required</span></div>
+            <div class="review-row"><span class="rk">Cyber exclusion clause</span><span class="rv" style="color:var(--amber);">Verify with compliance</span></div>
+            <div class="review-row"><span class="rk">UW Authority Matrix reference</span><span class="rv" style="color:var(--amber);">Link to current UAM</span></div>
+          </div>
+
+          <div class="four-eyes">
+            <h4>🔒 Four-Eyes Activation Gate</h4>
+            <div class="approvers">
+              <div class="approver-card signed" id="approver1">
+                <div class="approver-avatar">AM</div>
+                <div class="approver-info"><h5>Arjun Mehta</h5><p>Underwriting Lead · Signed 14 May 2026</p></div>
+                <div class="signed-badge">✓</div>
+              </div>
+              <div class="approver-card" id="approver2" onclick="signApprover2()">
+                <div class="approver-avatar">PD</div>
+                <div class="approver-info"><h5>Poojitha D.</h5><p>Product Manager · Pending sign-off</p></div>
+                <div style="margin-left:auto;color:var(--amber);font-size:18px;">○</div>
+              </div>
+              <div class="approver-card" id="approver3">
+                <div class="approver-avatar">RC</div>
+                <div class="approver-info"><h5>Riya Chandra</h5><p>Compliance Officer · Pending</p></div>
+                <div style="margin-left:auto;color:var(--text-3);font-size:18px;">○</div>
+              </div>
+              <div class="approver-card" id="approver4">
+                <div class="approver-avatar">KS</div>
+                <div class="approver-info"><h5>Khalid Shamsi</h5><p>Actuary · Pending</p></div>
+                <div style="margin-left:auto;color:var(--text-3);font-size:18px;">○</div>
+              </div>
+            </div>
+            <div style="margin-bottom:10px;font-size:12px;color:var(--text-2);">1 of 4 approvals received. Minimum 3 required for activation.</div>
+            <button class="activate-btn" id="activateBtn" disabled onclick="activateProduct()">
+              🚀 Activate Product
+            </button>
+            <div style="margin-top:8px;text-align:center;font-size:11px;color:var(--text-3);">Activation will publish this product to the Agent Portal and trigger CBUAE notification.</div>
+          </div>
+        </div>
+
+      </div><!-- /canvas-scroll -->
+
+      <!-- BOTTOM PROMPT BAR -->
+      <div class="bottom-bar">
+        <div class="bottom-prompt">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 4a2 2 0 100 4 2 2 0 000-4zm-4 10a4 4 0 008 0H8z"/></svg>
+          <input id="modifyInput" placeholder="Modify this step… e.g. &quot;Add earthquake coverage as an optional extension&quot;" onkeydown="if(event.key==='Enter')sendModify()">
+        </div>
+        <button class="btn-modify" onclick="sendModify()">Apply</button>
+        <div class="step-nav">
+          <button class="btn-prev" id="btnPrev" onclick="prevStep()">← Back</button>
+          <button class="btn-next" id="btnNext" onclick="nextStep()">Next →</button>
+        </div>
+      </div>
+    </div><!-- /canvas-area -->
+
+    <!-- RIGHT AI PANEL -->
+    <div class="ai-panel">
+      <div class="panel-tabs">
+        <div class="panel-tab active" onclick="switchTab('reasoning',this)">AI Reasoning</div>
+        <div class="panel-tab" onclick="switchTab('chat',this)">Chat</div>
+        <div class="panel-tab" onclick="switchTab('audit',this)">Audit</div>
+      </div>
+
+      <!-- Reasoning Tab -->
+      <div class="panel-content active" id="tab-reasoning">
+        <div class="reasoning-block">
+          <div class="rb-label">Why this product structure</div>
+          <div class="rb-text">Commercial property MD+BI is the most common bundled product in UAE. CBUAE requires Class 6 classification for fire-based property risk. Material damage forms the primary section; BI is offered as a dependent section, which is standard across AZIC's peer set.</div>
+        </div>
+        <div class="reasoning-block">
+          <div class="rb-label">Sources used</div>
+          <div>
+            <span class="source-chip"><svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>CBUAE Circular 33/2023</span>
+            <span class="source-chip"><svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>AZIC Actuarial Tables Q1 2026</span>
+            <span class="source-chip"><svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>UAE Market Benchmark Report</span>
+            <span class="source-chip"><svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>IA Circular 2021-07</span>
+          </div>
+        </div>
+        <div class="reasoning-block">
+          <div class="rb-label">Overall confidence</div>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar-label"><span>Step 1 — Basic Details</span><span style="color:var(--green);font-weight:700;">88%</span></div>
+            <div class="conf-bar"><div class="conf-fill high" style="width:88%"></div></div>
+          </div>
+          <div class="conf-bar-wrap" style="margin-top:8px;">
+            <div class="conf-bar-label"><span>Step 2 — Coverage</span><span style="color:var(--green);font-weight:700;">91%</span></div>
+            <div class="conf-bar"><div class="conf-fill high" style="width:91%"></div></div>
+          </div>
+          <div class="conf-bar-wrap" style="margin-top:8px;">
+            <div class="conf-bar-label"><span>Step 3 — Rating</span><span style="color:var(--green);font-weight:700;">85%</span></div>
+            <div class="conf-bar"><div class="conf-fill high" style="width:85%"></div></div>
+          </div>
+          <div class="conf-bar-wrap" style="margin-top:8px;">
+            <div class="conf-bar-label"><span>Step 4 — UW Rules</span><span style="color:#f59e0b;font-weight:700;">74%</span></div>
+            <div class="conf-bar"><div class="conf-fill medium" style="width:74%"></div></div>
+          </div>
+          <div class="conf-bar-wrap" style="margin-top:8px;">
+            <div class="conf-bar-label"><span>Step 5 — Commission</span><span style="color:var(--green);font-weight:700;">87%</span></div>
+            <div class="conf-bar"><div class="conf-fill high" style="width:87%"></div></div>
+          </div>
+        </div>
+        <div class="reasoning-block" style="border:1px solid var(--amber-border);background:var(--amber-bg);">
+          <div class="rb-label" style="color:var(--amber);">⚠ Uncertainty note</div>
+          <div class="rb-text" style="color:var(--amber);">UW rules in Step 4 are AI-generated but drawn from general market practice. Verify referral thresholds match your current Delegated Authority document before sign-off.</div>
+        </div>
+      </div>
+
+      <!-- Chat Tab -->
+      <div class="panel-content" id="tab-chat" style="flex-direction:column;padding:0;">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-msg ai">
+            <div class="chat-avatar">AI</div>
+            <div class="chat-bubble">I've built a commercial property product for UAE based on your prompt. All 5 sections are pre-filled. You can ask me to adjust anything — coverage limits, rates, UW rules — using natural language.</div>
+          </div>
+          <div class="chat-msg ai">
+            <div class="chat-avatar">AI</div>
+            <div class="chat-bubble">Try: "Increase the light industrial base rate to 1.2‰" or "Add earthquake as a mandatory coverage" or "Make BI indemnity 36 months".</div>
+          </div>
+        </div>
+        <div class="chat-input-wrap">
+          <input class="chat-input" id="chatInput" placeholder="Ask AI to modify anything…" onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send-btn" onclick="sendChat()">
+            <svg viewBox="0 0 24 24"><path d="M2 12L22 2 12 22 10 14 2 12z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Audit Tab -->
+      <div class="panel-content" id="tab-audit">
+        <div class="rb-label">Action Log</div>
+        <div id="auditLog" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+    </div><!-- /ai-panel -->
+  </div><!-- /workspace-body -->
+</div><!-- /workspace -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  let currentStep = 1;
+  const totalSteps = 6;
+  let completedSteps = new Set();
+  let approvals = 1;
+  let acceptedGroups = new Set();
+  let auditEntries = [];
+  let currentScreen = 'configurator-sim';
+
+  // ── Screen navigation ──
+  function goToScreen(id) {
+    document.getElementById(currentScreen).classList.add('hidden');
+    const next = document.getElementById(id);
+    next.classList.remove('hidden');
+    currentScreen = id;
+  }
+
+  function openAIAssist() {
+    goToScreen('landing');
+  }
+
+  function backToConfigurator() {
+    goToScreen('configurator-sim');
+  }
+
+  // ── Quick prompt router on home screen ──
+  function handleQuickPrompt() {
+    const val = document.getElementById('quickPromptInput').value.trim().toLowerCase();
+    if (!val) return;
+    if (val.includes('clone') || val.includes('copy') || val.includes('market')) { goToScreen('clone-screen'); }
+    else if (val.includes('master') || val.includes('peril') || val.includes('currency')) { goToScreen('masters-screen'); }
+    else if (val.includes('amend') || val.includes('edit') || val.includes('change') || val.includes('update') || val.includes('modify')) { goToScreen('amend-screen'); }
+    else if (val.includes('create') || val.includes('new') || val.includes('build')) { startBuilding(); }
+    else { goToScreen('ask-screen'); setTimeout(()=>{ document.getElementById('ask-input').value = document.getElementById('quickPromptInput').value; sendAskMessage(); }, 200); }
+  }
+
+  // ── Ask screen chat ──
+  function askQuestion(q) {
+    document.getElementById('ask-input').value = q;
+    sendAskMessage();
+  }
+
+  function sendAskMessage() {
+    const input = document.getElementById('ask-input');
+    const val = input.value.trim();
+    if (!val) return;
+    const msgs = document.getElementById('ask-chat-messages');
+    const userMsg = document.createElement('div');
+    userMsg.className = 'chat-msg user';
+    userMsg.innerHTML = `<div class="chat-avatar">PD</div><div class="chat-bubble">${val}</div>`;
+    msgs.appendChild(userMsg);
+    input.value = '';
+    msgs.scrollTop = msgs.scrollHeight;
+    const answers = {
+      'how do i set up a three-tier deductible?': 'Go to <strong>Step 3 — Rating & Deductibles</strong> in the product workspace. Click <em>Three-Tier Deductible Structure</em> and define Bronze, Silver, and Gold tiers with amounts and loading factors. AI pre-fills market-standard values — you just review and accept.',
+      'what does cbuae class 6 mean?': 'CBUAE Class 6 is the regulatory classification for <strong>Fire & Allied Perils</strong> under the UAE Insurance Authority framework (Circular 33/2023). Commercial property products must be filed under this class. It determines minimum policy conditions, mandatory clause requirements, and filing timelines.',
+      'what is the maximum commission allowed in uae?': 'Under CBUAE Insurance Authority Circular IA-2021-07, the <strong>maximum allowable commission is 20%</strong> of gross written premium for non-life products. Life products have a separate schedule. The Product Configurator enforces this cap automatically.',
+      'explain the four-eyes activation gate': 'The <strong>four-eyes gate</strong> is a maker-checker control that requires a minimum of 2 senior approvals before a product goes live. Approvers are notified automatically. The Activate button stays locked until the minimum signatures are collected, creating a full audit trail for regulatory sign-off.',
+    };
+    const reply = answers[val.toLowerCase()] || `Great question. Based on the Product Configurator documentation and CBUAE regulations, here is what I know about <strong>"${val}"</strong>: this feature is managed in the product canvas. Would you like me to take you there directly, or would you prefer a step-by-step walkthrough?`;
+    setTimeout(() => {
+      const aiMsg = document.createElement('div');
+      aiMsg.className = 'chat-msg ai';
+      aiMsg.innerHTML = `<div class="chat-avatar">AI</div><div class="chat-bubble">${reply}</div>`;
+      msgs.appendChild(aiMsg);
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 700);
+  }
+
+  // ── Landing → Building → Workspace ──
+  function startBuilding(template) {
+    const prompt = (document.getElementById('landingPrompt') || {}).value || '';
+    const productName = template ? getTemplateName(template) : (prompt.trim() ? extractProductName(prompt) : 'Commercial Property — UAE');
+    document.getElementById('productNameTopbar').textContent = productName;
+    goToScreen('building');
+    runBuildingAnimation();
+  }
+
+  function startFromTemplate(t) {
+    startBuilding(t);
+  }
+
+  function getTemplateName(t) {
+    const names = { motor: 'Motor Comprehensive — UAE', property: 'Commercial Property — UAE (MD + BI)', life: 'Term Life + Critical Illness', health: 'Group Health — Corporate' };
+    return names[t] || 'New Insurance Product';
+  }
+
+  function extractProductName(prompt) {
+    if (prompt.toLowerCase().includes('property')) return 'Commercial Property — UAE (MD + BI)';
+    if (prompt.toLowerCase().includes('motor')) return 'Motor Comprehensive — UAE';
+    if (prompt.toLowerCase().includes('life')) return 'Term Life Product';
+    return 'Custom Insurance Product';
+  }
+
+  function runBuildingAnimation() {
+    const steps = ['bs1','bs2','bs3','bs4','bs5'];
+    steps.forEach((id,i) => {
+      setTimeout(() => {
+        if (i > 0) document.getElementById(steps[i-1]).className = 'b-step done';
+        document.getElementById(id).className = 'b-step active';
+      }, i * 700);
+    });
+    setTimeout(() => {
+      document.getElementById('bs5').className = 'b-step done';
+      setTimeout(() => {
+        goToScreen('workspace');
+        document.getElementById('workspace').style.display = 'flex';
+        logAudit('AI', 'Product skeleton generated from prompt');
+      }, 500);
+    }, steps.length * 700);
+  }
+
+  // ── Step navigation ──
+  function goToStep(n) {
+    document.getElementById(`step-${currentStep}`).classList.remove('active');
+    document.getElementById(`nav-${currentStep}`).classList.remove('active');
+    if (currentStep < n) completedSteps.add(currentStep);
+    currentStep = n;
+    document.getElementById(`step-${currentStep}`).classList.add('active');
+    document.getElementById(`nav-${currentStep}`).classList.add('active');
+    document.getElementById('canvasScroll').scrollTop = 0;
+    updateStepperState();
+    updateNavButtons();
+  }
+
+  function nextStep() {
+    if (currentStep < totalSteps) {
+      completedSteps.add(currentStep);
+      goToStep(currentStep + 1);
+      logAudit('User', `Moved to Step ${currentStep}: ${getStepName(currentStep)}`);
+    }
+  }
+
+  function prevStep() {
+    if (currentStep > 1) goToStep(currentStep - 1);
+  }
+
+  function getStepName(n) {
+    const names = ['','Basic Details','Coverage Structure','Rating & Deductibles','UW Guidelines','Commission','Review & Activate'];
+    return names[n];
+  }
+
+  function updateStepperState() {
+    for (let i = 1; i <= totalSteps; i++) {
+      const nav = document.getElementById(`nav-${i}`);
+      nav.classList.remove('active', 'done');
+      if (i === currentStep) nav.classList.add('active');
+      else if (completedSteps.has(i)) nav.classList.add('done');
+    }
+    const pct = Math.round((completedSteps.size / totalSteps) * 100);
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+  }
+
+  function updateNavButtons() {
+    const prev = document.getElementById('btnPrev');
+    const next = document.getElementById('btnNext');
+    prev.style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+    next.textContent = currentStep === totalSteps ? 'Finish' : 'Next →';
+    if (currentStep === totalSteps) {
+      next.onclick = () => showToast('Product saved as draft. Awaiting sign-offs.');
+    } else {
+      next.onclick = nextStep;
+    }
+  }
+
+  // ── Accept field groups ──
+  function acceptGroup(id) {
+    acceptedGroups.add(id);
+    const btn = document.getElementById(`accept-${id}`);
+    if (btn) {
+      btn.textContent = '✓ Accepted';
+      btn.classList.add('accepted');
+      btn.disabled = true;
+    }
+    logAudit('User', `Accepted field group: ${id}`);
+    showToast('Section accepted ✓');
+  }
+
+  // ── Bottom bar modify ──
+  function sendModify() {
+    const input = document.getElementById('modifyInput');
+    const val = input.value.trim();
+    if (!val) return;
+    logAudit('AI', `Modification applied: "${val}"`);
+    addChatMessage('ai', `Got it! I've applied: "${val}". The relevant section has been updated. Please review the changes and accept when ready.`);
+    showToast('AI modification applied ✓');
+    input.value = '';
+  }
+
+  // ── Panel tabs ──
+  function switchTab(name, el) {
+    document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel-content').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(`tab-${name}`).classList.add('active');
+  }
+
+  // ── AI Chat ──
+  function askAI(prompt) {
+    switchTab('chat', document.querySelectorAll('.panel-tab')[1]);
+    addChatMessage('user', prompt);
+    setTimeout(() => {
+      const responses = {
+        'Why these identity values?': 'Product name and code follow AZIC naming conventions. The CBUAE Class 6 mapping comes directly from their 2023 classification circular — commercial property fire risk is definitively Class 6.',
+        'Expand the product description with industry standard language': 'Updated description with standard market language: "All-risks insurance covering sudden and unforeseen physical loss or damage to the Insured\'s property at the described premises, and resultant loss of business income..."',
+        'Benchmark these rates against UAE market Q1 2026': 'UAE Q1 2026 market data: Office rates range 0.35–0.50‰, Retail 0.55–0.75‰, Warehouse 0.90–1.20‰. Your proposed rates are in-line with the market median.',
+        'What is typical indemnity period for UAE commercial BI?': 'Standard is 12–24 months for SME, 36 months for mid-market. I\'ve set 24 months as a balanced default. For manufacturing or complex supply chains, 36 months is recommended.',
+        'Are these exclusions CBUAE standard? Any missing?': 'Missing: Cyber exclusion (IA-2023-04 recommends explicit cyber sublimit or exclusion). Also consider adding Electronic Data clause and Communicable Disease exclusion.',
+        'Add more acceptance criteria from UAE market best practice': 'Adding: Fire suppression system requirement for occupancies >5,000 sqm; maximum single building age 40 years without structural survey; insured must hold valid civil defence approval.',
+        'Is 15% agent commission competitive for UAE commercial property?': 'Yes. UAE market range is 12–18% for commercial property. Your 12–16% slab is competitive and well within the CBUAE 20% ceiling. Gold slab at 16% is strong for large producers.',
+      };
+      const reply = responses[prompt] || `I've reviewed "${prompt}". Here are my recommendations based on UAE market data and CBUAE regulations. Would you like me to apply these changes directly to the product?`;
+      addChatMessage('ai', reply);
+    }, 800);
+  }
+
+  function sendChat() {
+    const input = document.getElementById('chatInput');
+    const val = input.value.trim();
+    if (!val) return;
+    addChatMessage('user', val);
+    input.value = '';
+    setTimeout(() => {
+      addChatMessage('ai', `Processing: "${val}". I've identified the relevant section and can apply this change. The update affects the ${getStepName(currentStep)} configuration. Shall I proceed?`);
+    }, 700);
+  }
+
+  function addChatMessage(role, text) {
+    const msgs = document.getElementById('chatMessages');
+    const initials = role === 'ai' ? 'AI' : 'PD';
+    const div = document.createElement('div');
+    div.className = `chat-msg ${role}`;
+    div.innerHTML = `<div class="chat-avatar">${initials}</div><div class="chat-bubble">${text}</div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    // Switch to chat tab
+    if (role === 'user') switchTab('chat', document.querySelectorAll('.panel-tab')[1]);
+  }
+
+  // ── Audit log ──
+  function logAudit(actor, action) {
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'});
+    auditEntries.push({ actor, action, time });
+    const log = document.getElementById('auditLog');
+    const entry = document.createElement('div');
+    entry.style.cssText = 'background:var(--surface-2);border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.5;';
+    const color = actor === 'AI' ? 'var(--accent)' : 'var(--green)';
+    entry.innerHTML = `<span style="font-weight:700;color:${color};">${actor}</span> <span style="color:var(--text-3);">${time}</span><br><span style="color:var(--text);">${action}</span>`;
+    log.prepend(entry);
+  }
+
+  // ── Four-eyes ──
+  function signApprover2() {
+    const card = document.getElementById('approver2');
+    card.classList.add('signed');
+    card.innerHTML = `<div class="approver-avatar">PD</div><div class="approver-info"><h5>Poojitha D.</h5><p>Product Manager · Signed ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</p></div><div class="signed-badge">✓</div>`;
+    approvals++;
+    logAudit('User', 'Signed off: Poojitha D. (Product Manager)');
+    showToast('Sign-off recorded ✓');
+    if (approvals >= 3) document.getElementById('activateBtn').disabled = false;
+  }
+
+  function activateProduct() {
+    logAudit('System', 'Product activated and published to Agent Portal');
+    showToast('🚀 Product activated! Published to Agent Portal.');
+    document.getElementById('activateBtn').textContent = '✓ Product Active';
+    document.getElementById('activateBtn').style.background = 'var(--green)';
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ── Populate masters grid ──
+  const mastersList = ['Peril Master','Occupancy Class','Currency Master','Distribution Channel','Deductible Types','Loading Factors','Commission Types','Policy Wordings','Regulatory Clauses'];
+  const mastersGrid = document.getElementById('masters-grid');
+  mastersList.forEach(m => {
+    const d = document.createElement('div');
+    d.style.cssText = 'background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:all 0.2s;';
+    d.innerHTML = `<div style="font-weight:600;font-size:13px;color:var(--text);margin-bottom:3px;">${m}</div><div style="font-size:11px;color:var(--text-3);">Open master list →</div>`;
+    d.onclick = () => showToast(`Opening ${m}…`);
+    d.onmouseover = () => d.style.borderColor = 'var(--brand-mint)';
+    d.onmouseout = () => d.style.borderColor = 'var(--border)';
+    mastersGrid.appendChild(d);
+  });
+
+  // ── Populate guide list ──
+  const guides = [['🚀','Create your first product end-to-end','~8 min · Beginner'],['📋','Understanding product structure & sections','~5 min · Beginner'],['📊','Setting up rating tables & deductibles','~6 min · Intermediate'],['🔍','UW guidelines and referral rules','~5 min · Intermediate'],['🌍','Cloning a product to a new market','~4 min · Intermediate'],['✅','Getting product sign-off & activation','~3 min · Advanced']];
+  const guideList = document.getElementById('guide-list');
+  guides.forEach(([icon, title, meta]) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:all 0.2s;';
+    d.innerHTML = `<span style="font-size:22px;">${icon}</span><div style="flex:1"><div style="font-weight:600;font-size:14px;color:var(--text);">${title}</div><div style="font-size:12px;color:var(--text-3);margin-top:2px;">${meta}</div></div><span style="color:var(--border);font-size:18px;">→</span>`;
+    d.onclick = () => showToast(`Starting: ${title}`);
+    d.onmouseover = () => d.style.borderColor = 'var(--brand-mint)';
+    d.onmouseout = () => d.style.borderColor = 'var(--border)';
+    guideList.appendChild(d);
+  });
+
+  // ── Init ──
+  updateNavButtons();
+  logAudit('AI', 'Workspace initialised — product skeleton ready for review');
+</script>
+</body>
+</html>
